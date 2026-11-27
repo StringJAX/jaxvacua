@@ -61,6 +61,48 @@ from .util import *
 from .util import _PYTREE_POLICY
 from .css import css
 
+
+def _kahler_whitener(kahler_metric: Array) -> Array:
+    r"""
+    **Description:**
+    Returns :math:`S=\tilde{U}\,\Lambda^{-1/2}`, where :math:`K=\tilde{U}\Lambda\tilde{U}^\dagger` is the
+    eigendecomposition of the Hermitian, positive definite Kähler metric :math:`K_{A\overline{B}}`. It satisfies
+    :math:`S^\dagger K S=\mathbb{1}`, so that the fields :math:`\psi` with :math:`\phi^A=\overline{S}{}^A{}_B\,\psi^B`
+    (equivalently :math:`\overline{\phi}=S\,\overline{\psi}`) are canonically normalised:
+    :math:`K_{A\overline{B}}\,\partial\phi^A\partial\overline{\phi}^B=\partial\psi^A\partial\overline{\psi}^A`.
+
+    Args:
+        kahler_metric (Array): Kähler metric :math:`K_{A\overline{B}}`.
+
+    Returns:
+        Array: The whitener :math:`S`.
+    """
+    eigvals, eigvecs = jnp.linalg.eigh(kahler_metric)
+    return eigvecs / jnp.sqrt(eigvals)
+
+
+def _canonical_congruence(hessian: Array, whitener: Array) -> Array:
+    r"""
+    **Description:**
+    Returns :math:`\mathbb{S}^\dagger H\,\mathbb{S}` with :math:`\mathbb{S}=\mathrm{diag}(S,\overline{S})`: the
+    Hessian :math:`H` in the doubled basis :math:`(\phi^A,\overline{\phi}^A)` expressed in the canonically normalised
+    fields of the whitener :math:`S` (:func:`_kahler_whitener`). Its eigenvalues are the generalised eigenvalues of
+    :math:`H` relative to :math:`\mathrm{diag}(K,\overline{K})` and do not depend on the phases of the eigenvectors in
+    :math:`S`, since :math:`S\to S\,D` with :math:`D` unitary changes the result by a unitary congruence.
+
+    Args:
+        hessian (Array): Hessian of the scalar potential in the doubled basis.
+        whitener (Array): The whitener :math:`S`.
+
+    Returns:
+        Array: The canonically normalised mass matrix.
+    """
+    n = whitener.shape[0]
+    zeros = jnp.zeros((n, n), dtype=whitener.dtype)
+    stacked = jnp.block([[whitener, zeros], [zeros, jnp.conj(whitener)]])
+    return jnp.conj(stacked).T @ hessian @ stacked
+
+
 class FluxEFT(css):
     r"""
     **Description:**
@@ -3804,41 +3846,35 @@ class FluxEFT(css):
                 H_{\Lambda\overline{\Delta}}(\phi^A_0,\overline{\phi}^A_0) = \left (\begin{array}{cc}V_{A\overline{B}} \;&\; V_{AC}\\[0.3em] 
                 V_{\overline{D}\overline{B}} \;&\;  V_{\overline{D}C} \end{array}\right ) \, .
 
-            To obtain the mass matrix, we first perform a change of basis by diagonalising :math:`K_{A\overline{B}}`.
-            That is, we compute the matrix :math:`\tilde{U}` of normalised eigenvectors of :math:`K_{A\overline{B}}`.
-            Then, in order to define a canonically normalised basis of fields :math:`\psi^A`, we define
-        
-            .. math::
-                U=\text{diag}(\sqrt{\lambda_1},\ldots ,\sqrt{\lambda_{h^{1,2}+1}})\, \tilde{U}
-
-            so that
+            To obtain the mass matrix, we define canonically normalised fields :math:`\psi^A` by
+            :math:`\phi^A = \overline{S}{}^{A}{}_{B}\,\psi^B` with
 
             .. math::
-                \phi^A = U^{A}\,_{B} \psi^B
+                S=\tilde{U}\,\text{diag}(\lambda_1^{-1/2},\ldots ,\lambda_{h^{1,2}+1}^{-1/2})\, ,\qquad
+                S^\dagger K S = \mathbb{1}\, ,
 
-            and thus
+            where the columns of :math:`\tilde{U}` are the normalised eigenvectors of :math:`K_{A\overline{B}}` and
+            :math:`\lambda_i` its eigenvalues, so that
+            :math:`K_{A\overline{B}}\partial \phi^A\partial \overline{\phi}^B = \delta_{A\overline{B}}\partial \psi^A\partial \overline{\psi}^B`.
+            The mass matrix for the canonically normalised fields is then
 
             .. math::
-                K_{A\overline{B}}\partial \phi^A\partial \overline{\phi}^B = \delta_{A\overline{B}}\partial \psi^A\partial \overline{\psi}^B \, .
-        
-            .. warning::
-                Notice that by definition :math:`U` is clearly not a unitary matrix anymore because its determinant 
-                does not necessarily satisfy :math:`|\text{det}(U)|=1`.
+                M = \mathbb{S}^{\dagger} H\, \mathbb{S}\, , \quad \mathbb{S} = \left (\begin{array}{cc}S \;&\; 0\\[0.3em] 0 \;&\;  \overline{S} \end{array}\right ) \, .
+
+            Its eigenvalues are the generalised eigenvalues of :math:`H` relative to
+            :math:`\text{diag}(K,\overline{K})`; they do not depend on the phases of the eigenvectors of :math:`K`.
+
+            For ``mode="real"``, the Hessian with respect to :math:`x=(\text{Re}\,\phi^A\,|\,\text{Im}\,\phi^A)` is
+            whitened with the real kinetic metric :math:`G_r = 2\,\text{Re}(C^T K\,\overline{C})`, :math:`C=(\mathbb{1},\,\text{i}\,\mathbb{1})`,
+            i.e. :math:`M = W^T H_r W` with :math:`W^T G_r W=\mathbb{1}`. For a complex :math:`K`, :math:`G_r` mixes the real
+            and imaginary parts. Both modes have the same spectrum.
+
+            .. note::
+                Before 2026-11-13 the complex modes computed :math:`\mathbb{S}^\dagger H\,\overline{\mathbb{S}}`: the right
+                factor whitened :math:`\overline{K}` instead of :math:`K`. ``mode="real"`` ignored the imaginary part of
+                :math:`K`. Both agree with the present result for a real Kähler metric and are wrong for a complex one.
 
 
-            Then, the mass matrix for the canonically normalised fields is defined as
-        
-            .. math::
-                M = \mathbb{U} H \mathbb{U}^{\dagger}\, , \quad \mathbb{U} = \left (\begin{array}{cc}U^{A\overline{B}} \;&\; 0\[0.3em] 0 \;&\;  U^{\overline{D}C} \end{array}\right ) 
-
-            or, in components,
-        
-            .. math::
-                M = \left (\begin{array}{cc}U_{E}\,^{A} V_{A\overline{B}}U^{\overline{B}}\,_{\overline{F}} \quad&\quad U_{E}\,^{A}V_{AC}U^{C}\,_{F}\\[0.8em]
-                    U_{\overline{E}}\,^{\overline{D}}V_{\overline{D}\overline{B}}U^{\overline{B}}\,_{\overline{F}} \quad&\quad  U_{\overline{E}}\,^{\overline{D}}V_{\overline{D}C}U^{C}\,_{F} \end{array}\right ) \, .
-        
-        
-        
         Args:
             moduli (Array): Complex structure moduli values.
             moduli_c (Array): Complex conjugate values for complex structure moduli.
@@ -3876,48 +3912,30 @@ class FluxEFT(css):
         # Complex scalar: phi = (a+i*b)/sqrt(2)
         # This implies: m^2 phi*phi^dagger = 1/2 m^2 * (a^2+b^2).
         if mode=="real":
-            
-            # Compute the diagonalizer of the Kähler metric
-            diagonalizer = jnp.linalg.cholesky(jnp.linalg.inv(KM))
-            
+
             # Compute the Hessian of the scalar potential in the real basis
             SP_hessian = self.hessian(moduli, moduli_c, tau, tau_c,fluxes,noscale=noscale,mode="real")
-            
+
             # dV_x is interleaved (Re z1, Im z1, Re z2, Im z2, ...);
-            # reorder to split (Re z1, Re z2, ..., | Im z1, Im z2, ...) which the
-            # block slicing below assumes.
+            # reorder to split (Re z1, Re z2, ..., | Im z1, Im z2, ...).
             perm = jnp.concatenate([2 * jnp.arange(N), 2 * jnp.arange(N) + 1])   # evens, then odds
             SP_hessian = SP_hessian[perm][:, perm]
 
-            return 1/2*jnp.block([[diagonalizer.T@SP_hessian[:N,:N]@diagonalizer,diagonalizer.T@SP_hessian[:N,N:]@diagonalizer],
-                             [diagonalizer.T@SP_hessian[N:,:N]@diagonalizer,diagonalizer.T@SP_hessian[N:,N:]@diagonalizer]])
-            
-        # Compute the eigenvalues and eigenvectors of the Kähler metric
-        eigvals, eigvecs = jnp.linalg.eigh(KM)
-        
-        # For canonical normalisation, we have to also absorb the eigenvalue in the basis change
-        eigenvec_mat = jnp.matmul(eigvecs,jnp.sqrt(eigvals)*jnp.identity(N))
+            # Real kinetic metric of x = (Re phi | Im phi), phi = C x with C = (1, i):
+            # K_{A\bar{B}} dphi^A dphi^Bbar = 1/2 dx^T G_r dx, G_r = 2 Re(C^T K conj(C)). It has the blocks
+            # Re K and +-Im K, so a complex K mixes real and imaginary parts (2026-11-13, C7).
+            C = jnp.hstack((jnp.identity(N), 1j*jnp.identity(N)))
+            G_r = 2*jnp.real(C.T @ KM @ jnp.conj(C))
 
-        # The new normalised eigenvectors are the columns of `eigenvec_mat`: eigenvec_mat[:,i]
+            # Whitener W with W^T G_r W = 1 (for a real K: diag(L, L)/sqrt(2), L = cholesky(inv(K)))
+            diagonalizer = jnp.linalg.cholesky(jnp.linalg.inv(G_r))
+            return diagonalizer.T @ SP_hessian @ diagonalizer
 
-        # eigvecs is in fact a unitary matrix, but `eigenvec_mat` is not anymore because of the change of normalisation!
-        eigenvec_mat_inv = jnp.linalg.inv(eigenvec_mat)
-
-        # Stack the transformation matrix together with its conjugate -> we work with a field vector Phi = (z^i, \overline{z}^i)
-        eigenvec_mat_stacked1 = jnp.hstack( ( eigenvec_mat_inv.T, jnp.zeros((N,N)) ) )
-        
-        # Stack the transformation matrix together with its conjugate -> we work with a field vector Phi = (z^i, \overline{z}^i)
-        eigenvec_mat_stacked2=jnp.hstack( ( jnp.zeros((N,N)) , jnp.conj(eigenvec_mat_inv.T) ) )
-        
-        # Stack the two matrices together to form the full transformation matrix
-        eigenvec_mat_stacked=jnp.vstack( ( eigenvec_mat_stacked1, eigenvec_mat_stacked2 ) )
-
-
-        # Evaluate the Hessian
+        # Canonical fields phi = conj(S) psi with S^dagger K S = 1; in the doubled basis (phi, conj(phi)):
+        # M = Sd^dagger H Sd with Sd = diag(S, conj(S)) (2026-11-13, C7: the right factor was conj(Sd), the whitener
+        # of conj(K); for a complex K the result was not Hermitian and depended on the phases of the eigenvectors of K)
         SP_hessian = self.hessian(moduli, moduli_c, tau, tau_c, fluxes,mode=mode,noscale=noscale)
-        
-        #Rotate the Scalar potential hessian using the normalised eigenvectors of the Kähler Metric
-        return jnp.matmul( eigenvec_mat_stacked.T , jnp.matmul(SP_hessian, eigenvec_mat_stacked))
+        return _canonical_congruence(SP_hessian, _kahler_whitener(KM))
     
     @partial(jit,static_argnums=())
     def compute_tau_vev(self,moduli,flux):

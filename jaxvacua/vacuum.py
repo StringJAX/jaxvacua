@@ -517,8 +517,9 @@ class VacuumAnalysis:
             **Producer-set**: :meth:`Vacuum.diagnostics` never computes these, so
             the field stays ``None`` unless a caller attaches a spectrum it
             obtained elsewhere (e.g. ``Freezer.light_mass_spectrum``).  The
-            omission is deliberate -- ``mass_matrix`` has open defects in its
-            ``mode=None`` / ``"SUSY"`` branches (see ``worklog/ERRORS.md``), so
+            omission is deliberate -- ``mass_matrix`` had defects in its
+            ``mode=None`` / ``"SUSY"`` branches (fixed 2026-11-13, programme
+            action C7; see ``worklog/ERRORS.md``), so
             stability is checked through ``classify_solution`` instead and
             reported as ``hessian_eigenvalues``.
         alignment (float, optional): Conifold alignment scalar :math:`\Xi`.
@@ -1332,6 +1333,7 @@ class Vacuum:
             # ``mode=None``/``"SUSY"`` branches return spurious negative/complex
             # eigenvalues on complex-KM LCS vacua and its ``mode="real"`` branch has
             # a layout mismatch -- three defects still open in worklog/ERRORS.md.
+            # [2026-11-13: the canonical-normalisation defects are fixed (C7); the routing is kept.]
             try:
                 from . import flux_utils as _fu   # local: avoids an import cycle
                 info = _fu.classify_solution(model, self.x, self.flux)
