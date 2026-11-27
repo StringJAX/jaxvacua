@@ -44,11 +44,13 @@ import jax
 import chex
 import pytest
 from functools import partial
+import scipy.linalg
 from scipy.optimize import root
 from util import *
 
 sys.path.append("./../")
 import jaxvacua
+from jaxvacua.flux_eft import _canonical_congruence, _kahler_whitener
 
 
 # ==============================================================================
@@ -1937,13 +1939,11 @@ class TestFluxEFT(TestCase):
 
         .. note::
             The shared fixture is a *real* Kähler-metric LCS minimum, so the
-            three modes agree to machine precision here.  Agreement on a
-            *complex* Kähler-metric vacuum is a separate, known open issue (the
-            ``None``/``"SUSY"`` canonical congruence uses a transpose where a
-            conjugate transpose is required, which only matters when
-            :math:`\mathrm{Im}\,K_{I\bar J}\neq 0`) — see
-            ``private/mass_spectrum_findings_2026-06-28.md``.  Do not extend this
-            test to a complex-:math:`K` vacuum until that is fixed.
+            three modes agree to machine precision here.  A complex Kähler
+            metric is tested by :func:`test_mass_matrix_complex_metric`
+            (fixed 2026-11-13: the right factor of the canonical congruence
+            whitened :math:`\overline{K}` instead of :math:`K`; not
+            ``Inv_KM.T`` as recorded on 2026-06-28).
         """
         dim = 2 * (self.model.h12 + 1)
         args = (self.zsol, self.czsol, self.tausol, self.ctausol, self.f_solution)
@@ -2004,6 +2004,71 @@ class TestFluxEFT(TestCase):
         spec_none = jnp.sort(jnp.linalg.eigvals(M_none).real)
         spec_real = jnp.sort(jnp.linalg.eigvals(M_real).real)
         self.assertAllClose(spec_real, spec_none, rtol=1e-06, atol=1e-06)
+
+    @pytest.mark.slow
+    def test_mass_matrix_complex_metric(self):
+        r"""
+        **Description:**
+        Canonical normalisation for a *complex* Kähler metric
+        (:math:`\mathrm{Im}\,K_{I\bar J}\neq 0`), which the fixtures above do
+        not probe (there :math:`\mathrm{Im}\,z\geq 2`, and :math:`\mathrm{Im}\,K` is
+        below :math:`10^{-16}` of :math:`K`). At a point with
+        small :math:`\mathrm{Im}\,z` and non-zero axions:
+
+        * ``mode=None`` is Hermitian and its spectrum is the generalised
+          spectrum of the complex Hessian :math:`H` relative to
+          :math:`\mathrm{diag}(K,\overline{K})`;
+        * ``mode="real"`` has the same spectrum (a second route: the real
+          Hessian whitened by the real kinetic metric
+          :math:`2\,\mathrm{Re}(C^T K \overline{C})`; both routes use
+          ``kahler_metric``, which is checked against the Hessian of the
+          Kähler potential);
+        * the complex canonical congruence does not depend on the phases of the
+          metric eigenvectors.
+
+        Off the SUSY locus, so ``mode="SUSY"`` is excluded (it assumes
+        :math:`D_I W = 0`).
+        """
+        n = self.model.h12 + 1
+        z = jnp.array([0.31 + 0.85j, -0.23 + 0.72j])
+        tau = 0.17 + 3.1j
+        args = (z, jnp.conj(z), tau, jnp.conj(tau), self.f)
+
+        KM = np.asarray(self.model.kahler_metric(*args[:4]))
+        # the tested term: Im K must not be negligible
+        self.assertGreater(np.linalg.norm(KM.imag) / np.linalg.norm(KM), 1e-3)
+        # kahler_metric[i, j] = K_{i jbar} = d_i d_jbar K from the real Hessian of the Kähler potential in
+        # x = (Re phi | Im phi): K_{i jbar} = (K_xx + K_yy)/4 + i (K_xy - K_yx)/4. Its transpose (conj(K))
+        # must fail this, or the check could not tell the two conventions apart.
+        def kahler_potential(x):
+            p = x[:n] + 1j * x[n:]
+            return jnp.real(self.model.kahler_potential(p[:-1], jnp.conj(p[:-1]), p[-1], jnp.conj(p[-1])))
+        phi = np.append(np.asarray(z), tau)
+        Kx = np.asarray(jax.hessian(kahler_potential)(jnp.asarray(np.append(phi.real, phi.imag))))
+        K_ref = (Kx[:n, :n] + Kx[n:, n:]) / 4 + 1j * (Kx[:n, n:] - Kx[n:, :n]) / 4
+        self.assertLess(np.linalg.norm(KM - K_ref) / np.linalg.norm(KM), 1e-10)
+        self.assertGreater(np.linalg.norm(KM.T - K_ref) / np.linalg.norm(KM), 1e-3)
+
+        M_none = np.asarray(self.model.mass_matrix(*args, None))
+        M_real = np.asarray(self.model.mass_matrix(*args, "real"))
+        self.assertLess(np.linalg.norm(M_none - M_none.conj().T) / np.linalg.norm(M_none), 1e-12)
+        self.assertLess(np.linalg.norm(M_real - M_real.T) / np.linalg.norm(M_real), 1e-12)
+
+        H = np.asarray(self.model.hessian(*args, mode=None))
+        reference = scipy.linalg.eigh(H, scipy.linalg.block_diag(KM, KM.conj()), eigvals_only=True)
+        spec_none = np.linalg.eigvalsh(M_none)
+        spec_real = np.linalg.eigvalsh(M_real)
+        scale = np.max(np.abs(reference))
+        self.assertLess(np.max(np.abs(spec_none - reference)) / scale, 1e-10)
+        self.assertLess(np.max(np.abs(spec_real - reference)) / scale, 1e-8)
+
+        # any eigenvector phases give a whitener with S^dagger K S = 1 and the same spectrum
+        S = np.asarray(_kahler_whitener(jnp.asarray(KM)))
+        S_phase = S * np.exp(1j * np.linspace(0.2, 1.1, n))
+        for W in (S, S_phase):
+            self.assertAllClose(W.conj().T @ KM @ W, np.eye(n), rtol=1e-12, atol=1e-12)
+        spec_phase = np.linalg.eigvalsh(np.asarray(_canonical_congruence(jnp.asarray(H), jnp.asarray(S_phase))))
+        self.assertLess(np.max(np.abs(spec_phase - spec_none)) / scale, 1e-12)
 
     # ==========================================================================
     #  17.  ISD condition  ⋆ G_3 = i G_3

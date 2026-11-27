@@ -332,6 +332,29 @@ class TestLcsTree(TestCase):
         # Scalars are left alone
         self.assertEqual(d2["some_scalar"], 42)
 
+    def test_filter_dict_refuses_complex_arrays(self):
+        r"""
+        **Description:**
+        Every array argument of ``lcs_tree`` is real, so ``filter_dict`` refuses complex numbers in an array or a
+        list (2026-11-03): before, a complex numpy array silently lost its imaginary part (a ``ComplexWarning``
+        only), and a list of complex numbers raised an unclear ``TypeError``. A complex scalar (e.g. ``Wnp``) is
+        not an array and is left alone.
+        """
+        z = np.array([1.0 + 2.0j, 3.0 - 1.0j])
+        for given in (z, z.tolist(), np.array(z.tolist(), dtype=object), jnp.asarray(z),
+                      np.array([1.0 + 0.0j, 2.0 + 0.0j])):            # zero imaginary parts: refused too
+            with self.assertRaisesRegex(TypeError, "is a complex array"):
+                lcs_tree.filter_dict({"grading_vector": given})
+        # complex scalars, also as 0-d arrays, are kept complex (a 0-d array was cast to float before)
+        d = lcs_tree.filter_dict({"Wnp": 1.0 + 2.0j, "W0d": np.array(0.1 + 0.2j), "c2": [1.0, 2.0]})
+        self.assertEqual(d["Wnp"], 1.0 + 2.0j)
+        self.assertEqual(complex(d["W0d"]), 0.1 + 0.2j)
+        self.assertEqual(d["c2"].dtype, jnp.int32)
+        # real lists and object arrays (as from parquet) convert as before
+        d = lcs_tree.filter_dict({"grading_vector": [1, 2, 3], "hyperplanes": np.array([[1, 0], [0, 1]], dtype=object)})
+        self.assertTrue(np.array_equal(d["grading_vector"], [1.0, 2.0, 3.0]))
+        self.assertEqual(d["hyperplanes"].dtype, jnp.float64)
+
     # ------------------------------------------------------------------
     # update method
     # ------------------------------------------------------------------

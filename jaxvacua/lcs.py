@@ -723,15 +723,43 @@ class lcs_tree(object):
     
     @classmethod
     def filter_dict(cls, d):
-        """
+        r"""
         **Description:**
-        
+        Converts a dictionary of :class:`lcs_tree` arguments (as :meth:`from_dict` and :meth:`from_file` receive
+        it): lists and numpy arrays become JAX arrays of floats, and the entries whose keys contain ``"intnums"``,
+        ``"c2"`` or ``"conifold"`` are rounded to ``int32``. Other values are left as they are.
+
+        The named array arguments of :class:`lcs_tree` are real; its one complex argument, ``Wnp``, is a scalar.
+        So an array with at least one dimension that holds complex numbers (a numpy or JAX array, or a list) is
+        refused, even with zero imaginary parts: the float conversion would lose the imaginary part (until
+        2026-11-03 a complex numpy array lost it with only a ``ComplexWarning``, and a list of complex numbers
+        raised an unclear ``TypeError``). A complex scalar, also a 0-d array, is kept as a complex scalar.
+
+        Args:
+            d (dict): Keyword arguments of :class:`lcs_tree`.
+
+        Returns:
+            dict: The same dictionary, converted in place.
+
+        Raises:
+            TypeError: If an array or list in ``d`` with at least one dimension holds complex numbers.
         """
         keys = list(d.keys())
         for key in keys:
             x = d[key]
+            if isinstance(x, jax.Array) and x.ndim > 0 and jnp.iscomplexobj(x):
+                raise TypeError(f"lcs_tree.filter_dict: {key!r} is a complex array, but the array arguments of "
+                                "lcs_tree are real; converting it to float would lose the imaginary part")
             if type(x)==np.ndarray or type(x)==list:
-                
+
+                a = np.asarray(x.tolist() if isinstance(x, np.ndarray) and x.dtype == object else x)
+                if np.iscomplexobj(a):
+                    if a.ndim == 0:                    # a complex scalar such as Wnp: kept, not cast to float
+                        d[key] = jnp.asarray(a)
+                        continue
+                    raise TypeError(f"lcs_tree.filter_dict: {key!r} is a complex array, but the array arguments of "
+                                    "lcs_tree are real; converting it to float would lose the imaginary part")
+
                 if type(x)==list:
                     x = np.array(x,dtype=float)
                 elif x.dtype==object:

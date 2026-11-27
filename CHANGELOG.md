@@ -7,6 +7,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased] - 0.1.4 (prepared 2026-10-28; not yet tagged)
 
 ### Fixed
+- **`FluxEFT.mass_matrix` was wrong for a complex Kähler metric** (2026-11-13; programme action C7).
+  - **Before:** the complex modes (`None`, `"SUSY"`) computed `S_d^† H S̄_d`: the right factor whitened K̄ instead
+    of K. For Im K ≠ 0 the result was not Hermitian and its spectrum depended on the phases of the eigenvectors of K
+    (model (h11, h12) = (128, 2), `mode="SUSY"`, legacy CPU emitter: non-Hermitian by 0.092, spectrum off by
+    0.44 %; the new test's point: 0.97 and 34 %). `mode="real"` whitened each block with the complex metric and
+    ignored the real/imaginary mixing of K (spectrum off by 14 % at the test point).
+  - **Now:** `M = S_d^† H S_d` with `S_d = diag(S, S̄)`, `S^† K S = 1`; `mode="real"` whitens with the real
+    kinetic metric `G_r = 2 Re(C^T K C̄)`. For a real K the values are unchanged; `mode="real"` now returns a
+    real (float64) array instead of a complex one.
+  - **Test:** `tests/test_flux_eft.py::test_mass_matrix_complex_metric` (Im K ≠ 0: Hermiticity, the generalised
+    spectrum, real versus complex modes, eigenvector phases, the metric against the Hessian of the Kähler potential).
+- **`lcs_tree.from_dict` and `from_file` refuse complex arrays** (2026-11-03).
+  - **Before:** `lcs_tree.filter_dict` converted every numpy array or list to float. A complex numpy array thus
+    silently lost its imaginary part (numpy warns with `ComplexWarning` only), and a list of complex numbers raised
+    an unclear `TypeError`.
+  - **Now:** the named array arguments of `lcs_tree` are real, so a complex numpy array, JAX array or list with at
+    least one dimension is refused with a `TypeError` that names the key. This holds even when the imaginary parts
+    are zero; such an array used to convert, with a warning.
+  - **Complex scalars** are kept complex, including 0-d arrays (e.g. `Wnp`); a 0-d complex array used to be cast to
+    float.
+  - **Real input** is converted as before. `tests/test_lcs.py`.
 - **The time limits of the CYTools steps were unreliable.** `cytools_model_data_init`, `cytools_instanton_data_init`
   and `eft_to_cone` guarded their CYTools calls (the Mori cone cap and the Kähler cone, its rays, extremal rays and
   hyperplanes, the conifold search, the GV/GW invariants) with `util.exit_after`, which interrupts the main thread
@@ -45,6 +66,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   licence badge says GPLv3+ (the licence is GPL-3.0-or-later).
 
 ### Added
+- **Canary for an XLA CPU miscompilation** (2026-11-13; programme action V18): `tests/test_xla_cpu_miscompile.py`
+  and a README warning ("Requirements"). On CPU, a Kähler metric computed together with its inverse in one `jit` is
+  wrong by about 34 % in the test case (macOS arm64 with jax/jaxlib 0.8.0, 0.8.1, 0.10.0, 0.10.1, 0.11.2, 0.12.0.1;
+  Linux with 0.11.0), so `inverse_kahler_metric`,
+  `scalar_potential`, `hessian` and `mass_matrix` can be wrong; 0.4.35 and 0.7.2 are correct (macOS). The in-process
+  test fails where the reduced case is miscompiled, unless `XLA_FLAGS=--xla_backend_optimization_level=2` (or
+  `--xla_disable_hlo_passes=algsimp`) is set before JAX is imported; the subprocess tests check, where the error
+  occurs without a flag, that each flag removes it. CI sets `XLA_FLAGS=--xla_backend_optimization_level=2`
+  (`.github/workflows/ci.yml`). Not a JAXVacua code change; reported upstream as jax-ml/jax#42589, no fix yet.
 - `tests/test_cytools_interface.py`: the default starts no child; in-process and child results agree (an h11 = 3
   geometry with two conifolds); an expired limit falls back or raises; an error falls back with its reason; a
   `KeyboardInterrupt` inside CYTools propagates; the h12 ≥ 100 branch; the child's CPU platform.

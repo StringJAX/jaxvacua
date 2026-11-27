@@ -50,6 +50,9 @@ The required packages, which are listed in `setup.py`, are automatically install
 > [!NOTE]
 > JAXVacua defaults to `float64` (double precision) but also supports `float32` via `jvc.set_precision("float32")` or the `JAXVACUA_PRECISION=float32` environment variable. On Apple Silicon, [JAX Metal](https://developer.apple.com/metal/jax/) does not currently support complex-number operations, so `jaxvacua` detects a Metal backend on import and transparently falls back to the CPU backend for the complex-arithmetic code paths. A dedicated conda environment is provided in [environment_metal.yml](environment_metal.yml).
 
+> [!WARNING]
+> **Known XLA CPU miscompilation (observed with jax/jaxlib 0.8.0–0.12.0.1).** On CPU, the compiled Kähler metric can be wrong (by about 34 % in the test case) when its inverse is computed in the same `jit`; `inverse_kahler_metric`, `scalar_potential`, `hessian` and `mass_matrix` can then be wrong, while `kahler_potential`, `kahler_metric` and `DW` were correct in the case studied. Observed on macOS arm64 with jax/jaxlib 0.8.0, 0.8.1, 0.10.0, 0.10.1, 0.11.2 and 0.12.0.1, and on Linux with 0.11.0; 0.4.35 and 0.7.2 were correct (macOS); other versions and platforms are untested. Workaround: set `XLA_FLAGS=--xla_backend_optimization_level=2` (verified on macOS with 0.10.0, also on a JAXVacua model, and 0.12.0.1, and on Linux with 0.11.0) or `XLA_FLAGS=--xla_disable_hlo_passes=algsimp` (verified on every affected version above) **before** importing JAX. `tests/test_xla_cpu_miscompile.py` fails where its reduced case is miscompiled; a pass is not proof that every JAXVacua graph compiles correctly. Upstream report: [jax-ml/jax#42589](https://github.com/jax-ml/jax/issues/42589).
+
 
 
 ## Documentation

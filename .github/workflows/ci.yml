@@ -31,8 +31,11 @@ on:
   workflow_dispatch:
 
 # Single source of truth for the jaxpolylog spec.
+# XLA_FLAGS: workaround for an XLA CPU miscompilation (observed with jax/jaxlib 0.8.0-0.12.0.1; jax-ml/jax#42589), see README
+# "Requirements" and tests/test_xla_cpu_miscompile.py, whose subprocess tests still run without the flag.
 env:
   JAXPOLYLOG_PIN: "jaxpolylog>=0.4.0"
+  XLA_FLAGS: "--xla_backend_optimization_level=2"
 
 # Cancel any in-flight runs on the same ref when a new commit lands.
 # Without this, every push spawns many jobs (fast + docs + full test matrix)
