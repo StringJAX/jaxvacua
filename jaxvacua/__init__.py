@@ -41,13 +41,24 @@ Import notes
 Precision is configured before importing the rest of JAXVacua.  The package
 defaults to ``float64`` unless ``JAXVACUA_PRECISION`` is set, while Apple Metal
 is redirected to CPU because the current calculations require complex numbers.
+Before that, with jaxlib 0.8.0 up to (not including) 0.12.1, the import adds
+``--xla_backend_optimization_level=2`` to ``os.environ["XLA_FLAGS"]`` against
+an XLA CPU miscompilation, if JAX's backend has not started yet; see
+``jaxvacua._xla_workaround``.
 """
+
+# ── XLA CPU miscompilation workaround (jax-ml/jax#42589) ──────────────────
+# Must run before JAX's backend starts (below, at ``default_backend()``): with
+# jaxlib 0.8.0 up to (not including) 0.12.1 it adds
+# --xla_backend_optimization_level=2 to XLA_FLAGS.
+from . import _xla_workaround
+_xla_workaround.apply()
 
 # ── Precision detection ───────────────────────────────────────────────────
 # Must run before any other jaxvacua import to configure JAX correctly.
 # Metal (Apple GPU) only supports float32; CPU and CUDA support float64.
-import jax as _jax
-import jax.numpy as _jnp
+import jax as _jax  # noqa: E402  (after the XLA workaround on purpose)
+import jax.numpy as _jnp  # noqa: E402
 
 def set_precision(mode="float64"):
     """Set the floating-point precision for all JAXVacua computations.

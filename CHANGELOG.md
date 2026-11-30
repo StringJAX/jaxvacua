@@ -51,6 +51,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `None` when the cap was not computed (was `np.array(None)`).
 
 ### Changed
+- **`import jaxvacua` sets the XLA workaround where the installed jaxlib needs it** (2026-11-27; programme actions
+  I204, I210; new module `jaxvacua/_xla_workaround.py`). With jaxlib 0.8.0 up to (not including) 0.12.1, the import
+  puts `--xla_backend_optimization_level=2` first in `XLA_FLAGS` (the process environment, so child processes inherit
+  it), unless `XLA_FLAGS` already sets a workaround or another optimisation level (the last one given counts, as in
+  XLA). It warns (`RuntimeWarning`, at the importing line) where it cannot help: when JAX's backend has already
+  started, when `XLA_FLAGS` sets another optimisation level, or when it names a flags file; it leaves `XLA_FLAGS`
+  unchanged then. With jaxlib 0.12.1 or later it warns if `XLA_FLAGS` sets that flag. Otherwise it changes nothing.
+  Tests in `tests/test_xla_cpu_miscompile.py`: in a fresh interpreter without `XLA_FLAGS`, `import jaxvacua` gives the
+  correct compiled metric, also when JAX was imported first; after `jax.devices()` it warns; and each branch of the
+  new module.
+- **jax and jaxlib must be below 0.12.1** (`setup.py`; 2026-11-27; programme action I210). With jax 0.12.1,
+  `XLA_FLAGS=--xla_backend_optimization_level=2`, the workaround the README recommended, introduces the miscompilation
+  of jax-ml/jax#42589 (relative error 0.34 in the canary's case, on macOS arm64 and Linux), while the case is correct
+  without a flag. The README now recommends `XLA_FLAGS=--xla_disable_hlo_passes=algsimp`, which was correct with every
+  version tested.
+- **CI pins jax/jaxlib 0.12.0.1 and numpy 2.5.4** (2026-11-27; programme actions I204, I210). Since jax 0.12.1 and
+  numpy 2.5.5 came out, four Full suites were killed on the 16 GB runners (exit 137 or 143, or the runner lost
+  communication); measured on a laptop, `tests/test_freezer.py` peaks at about 18 GB with them and at about 6 GB with the
+  pins. With jax 0.12.1 the workflow's `XLA_FLAGS` would also introduce the miscompilation. The pins are in
+  `.github/constraints-ci.txt`, read through `PIP_CONSTRAINT`; the file says when to drop them.
 - `time_out` defaults to `None` (no limit) in `cytools_model_data_init`, `cytools_instanton_data_init`,
   `lcs_tree.from_cytools` and `periods` (was 10 s, 10 s, 10 s and 120 s; `eft_to_cone`'s `timeout`: 60 s). In
   scripts this changes nothing, since those limits never acted there. **In notebooks it does:** where the old limits
@@ -75,6 +95,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `--xla_disable_hlo_passes=algsimp`) is set before JAX is imported; the subprocess tests check, where the error
   occurs without a flag, that each flag removes it. CI sets `XLA_FLAGS=--xla_backend_optimization_level=2`
   (`.github/workflows/ci.yml`). Not a JAXVacua code change; reported upstream as jax-ml/jax#42589, no fix yet.
+  *[2026-11-27: superseded in part. jax-ml/jax#42589 was closed upstream on 2026-11-18; with jax 0.12.1,
+  `--xla_backend_optimization_level=2` introduces the error, and the README now recommends
+  `--xla_disable_hlo_passes=algsimp`. See the entries of 2026-11-27.]*
+  *[2026-11-27, later: `import jaxvacua` now sets the flag itself where the installed jaxlib needs it (see "Changed"),
+  so the in-process test passes without `XLA_FLAGS` wherever that setting works, and JAXVacua's code now changes for
+  this.]*
+- `test_workaround_flag_introduces_no_miscompile` in `tests/test_xla_cpu_miscompile.py` (2026-11-27; programme action
+  I210): each documented flag must give the correct result in a fresh interpreter, also where JAX is correct without a
+  flag, where the subprocess test above is skipped. It fails with jax 0.12.1 and `--xla_backend_optimization_level=2`.
+  The flags are now listed with `--xla_disable_hlo_passes=algsimp` first, the README's recommendation.
 - `tests/test_cytools_interface.py`: the default starts no child; in-process and child results agree (an h11 = 3
   geometry with two conifolds); an expired limit falls back or raises; an error falls back with its reason; a
   `KeyboardInterrupt` inside CYTools propagates; the h12 ≥ 100 branch; the child's CPU platform.

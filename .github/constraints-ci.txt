@@ -1,0 +1,18 @@
+# Version pins for CI only, read by every `pip install` of .github/workflows/ci.yml through PIP_CONSTRAINT.
+# For users, setup.py separately requires jax and jaxlib below 0.12.1 (see the README).
+#
+# 2026-11-27 (programme actions I204 and I210):
+# - Since jax/jaxlib 0.12.1 (2026-11-18) and numpy 2.5.5 (2026-11-15) came out, four Full suites (freezer, flux-eft-4,
+#   flux-eft-5 and critical-points-2) were killed on the 16 GB runners: exit 137 or 143, or the runner lost
+#   communication. Measured on a laptop, tests/test_freezer.py peaks at about 18 GB with those releases and at about
+#   6 GB with the versions below, the newest releases at the time of the last green run (2026-11-15). Which of jax and
+#   numpy causes the jump is not separated. ml_dtypes also changed in between (0.6.0 to 0.7.0, 2026-11-16) and is not
+#   pinned; the laptop measurement held it at 0.5.4.
+# - With jax 0.12.1 the workflow's XLA_FLAGS (--xla_backend_optimization_level=2) introduces the miscompilation of
+#   jax-ml/jax#42589 instead of removing it; with 0.12.0.1 it removes it.
+#
+# Drop the pins when a newer jax passes tests/test_xla_cpu_miscompile.py with the workflow's XLA_FLAGS and the Full
+# suites fit the runners.
+jax==0.12.0.1
+jaxlib==0.12.0.1
+numpy==2.5.4

@@ -32,10 +32,15 @@ on:
 
 # Single source of truth for the jaxpolylog spec.
 # XLA_FLAGS: workaround for an XLA CPU miscompilation (observed with jax/jaxlib 0.8.0-0.12.0.1; jax-ml/jax#42589), see README
-# "Requirements" and tests/test_xla_cpu_miscompile.py, whose subprocess tests still run without the flag.
+# "Requirements" and tests/test_xla_cpu_miscompile.py, whose subprocess tests still run without the flag. With jax 0.12.1
+# this flag introduces the error instead; CI therefore runs jax 0.12.0.1 (PIP_CONSTRAINT below; programme action I210).
+# CI keeps this flag rather than the README's --xla_disable_hlo_passes=algsimp: it is correct with the pinned jax, and
+# algsimp was about 50 % slower in one measurement of ours, near the jobs' time limits. The canary tests both flags.
 env:
   JAXPOLYLOG_PIN: "jaxpolylog>=0.4.0"
   XLA_FLAGS: "--xla_backend_optimization_level=2"
+  # CI-only pins of jax, jaxlib and numpy (memory, and the flag above): see the file, which says when to drop them.
+  PIP_CONSTRAINT: ".github/constraints-ci.txt"
 
 # Cancel any in-flight runs on the same ref when a new commit lands.
 # Without this, every push spawns many jobs (fast + docs + full test matrix)

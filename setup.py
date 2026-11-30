@@ -42,8 +42,11 @@ setup(
     install_requires=[
         'numpy',
         'scipy',
-        'jax',
-        'jaxlib',
+        # Below 0.12.1 for now (2026-11-27): with jax 0.12.1 the documented XLA workaround flag
+        # --xla_backend_optimization_level=2 introduces the miscompilation of jax-ml/jax#42589 (see the README), and
+        # the peak memory of tests/test_freezer.py triples (measured on a laptop, together with numpy 2.5.5).
+        'jax<0.12.1',
+        'jaxlib<0.12.1',
         'optax',
         'pandas',
         'tqdm',
