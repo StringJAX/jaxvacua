@@ -13,6 +13,16 @@
 #
 # Drop the pins when a newer jax passes tests/test_xla_cpu_miscompile.py with the workflow's XLA_FLAGS and the Full
 # suites fit the runners.
+#
+# 2026-11-30 (programme actions I210 and I211):
+# - Measured since: the memory jump comes with jax/jaxlib 0.12.1, not numpy 2.5.5 (with numpy 2.5.4, jax 0.12.1 also
+#   peaked at about 19 GB). numpy stays pinned, to keep CI at the environment that is green.
+# - ml_dtypes is pinned to 0.7.0, the newest release, which pip would have installed in the green run of e008a04a
+#   (2026-11-30; inferred: the job logs were not read). jax 0.12.0.1 asks only for ml_dtypes>=0.5.0. The note above
+#   that ml_dtypes "is not pinned" is superseded.
+# - The weekly workflow jax-canary.yml runs the canary on the newest jax. Before raising any pin here, follow
+#   .github/JAX_UPGRADE.md; it replaces the drop rule above, since from jax 0.12.1 on CI's XLA_FLAGS must change.
 jax==0.12.0.1
 jaxlib==0.12.0.1
 numpy==2.5.4
+ml_dtypes==0.7.0
