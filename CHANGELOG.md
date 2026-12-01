@@ -51,6 +51,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `None` when the cap was not computed (was `np.array(None)`).
 
 ### Changed
+- **CI also pins ml_dtypes 0.7.0** (`.github/constraints-ci.txt`; 2026-11-30; programme action I211): the newest
+  release, which pip would have installed in the green run of e008a04a (the job logs were not read); jax 0.12.0.1 asks
+  only for `ml_dtypes>=0.5.0`.
 - **`import jaxvacua` sets the XLA workaround where the installed jaxlib needs it** (2026-11-27; programme actions
   I204, I210; new module `jaxvacua/_xla_workaround.py`). With jaxlib 0.8.0 up to (not including) 0.12.1, the import
   puts `--xla_backend_optimization_level=2` first in `XLA_FLAGS` (the process environment, so child processes inherit
@@ -86,6 +89,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   licence badge says GPLv3+ (the licence is GPL-3.0-or-later).
 
 ### Added
+- **A weekly canary on the newest jax** (`.github/workflows/jax-canary.yml`, `.github/jax_canary_report.py`;
+  2026-11-30; programme actions I210, I211). CI pins jax, so it does not see new releases. Every Monday, and on
+  demand, the workflow installs the newest jax and jaxlib past `setup.py`'s bound and runs
+  `tests/test_xla_cpu_miscompile.py` without `XLA_FLAGS` and with CI's. It reports a verdict per setting and a notice
+  or a warning, and a second warning when jax is newer than the last release reviewed (`REVIEWED_JAX`). The run never
+  fails, so the commit is never marked red. It checks the miscompilation only, not memory.
+- **`.github/JAX_UPGRADE.md`** (2026-11-30): why jax is held below 0.12.1 (the miscompilation and CI's memory),
+  every version-dependent setting, and the steps for moving to a newer jax.
 - **Canary for an XLA CPU miscompilation** (2026-11-13; programme action V18): `tests/test_xla_cpu_miscompile.py`
   and a README warning ("Requirements"). On CPU, a Kähler metric computed together with its inverse in one `jit` is
   wrong by about 34 % in the test case (macOS arm64 with jax/jaxlib 0.8.0, 0.8.1, 0.10.0, 0.10.1, 0.11.2, 0.12.0.1;

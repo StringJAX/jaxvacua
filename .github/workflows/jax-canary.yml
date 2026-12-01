@@ -1,0 +1,53 @@
+name: JAX canary (newest jax)
+
+# A weekly watch on new jax releases, outside the CI gate (2026-11-30; programme actions I210 and I211).
+#
+# CI (ci.yml) pins jax/jaxlib (.github/constraints-ci.txt), so it does not see newer releases. This workflow installs
+# jaxvacua, then the newest jax and jaxlib from PyPI past setup.py's bound (no PIP_CONSTRAINT here), and runs
+# tests/test_xla_cpu_miscompile.py through .github/jax_canary_report.py: without XLA_FLAGS, as users get it, and with
+# ci.yml's XLA_FLAGS if it sets any. The result is in the run's summary and in one annotation: a notice when no test
+# failed, a warning naming the failed tests otherwise. A warning is the expected result while the newest jax is 0.12.1.
+# A jax newer than the last release reviewed (REVIEWED_JAX in the script) adds a second warning. The run never fails:
+# both steps are continue-on-error, so neither a canary result nor a broken set-up marks the commit red; a broken
+# set-up shows only as a failed step inside the run. It checks the miscompilation only, not memory. GitHub disables
+# scheduled workflows in a public repository after 60 days without activity; then re-enable it in the Actions tab.
+# What a result means, and what else is needed before the pins can be raised: .github/JAX_UPGRADE.md.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"   # Monday 05:00 UTC (weekly)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    name: XLA canary on the newest jax
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install jaxvacua, then the newest jax and jaxlib
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip
+          # The jaxpolylog spec copies ci.yml's JAXPOLYLOG_PIN (keep the two equal); platformdirs as in ci.yml.
+          pip install pytest chex "jaxpolylog>=0.4.0" platformdirs
+          pip install -e .
+          # pip installs this past jaxvacua's jax<0.12.1 and prints the conflict as an "ERROR:" line; that is expected.
+          pip install --upgrade jax jaxlib
+          python -c "import jax, jaxlib, numpy, ml_dtypes; print('jax', jax.__version__, 'jaxlib', jaxlib.__version__, 'numpy', numpy.__version__, 'ml_dtypes', ml_dtypes.__version__)"
+
+      - name: Run the canary (without XLA_FLAGS, then with CI's if it sets any)
+        continue-on-error: true
+        env:
+          JAX_ENABLE_X64: "1"
+        run: python .github/jax_canary_report.py

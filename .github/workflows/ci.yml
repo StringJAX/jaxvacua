@@ -39,7 +39,9 @@ on:
 env:
   JAXPOLYLOG_PIN: "jaxpolylog>=0.4.0"
   XLA_FLAGS: "--xla_backend_optimization_level=2"
-  # CI-only pins of jax, jaxlib and numpy (memory, and the flag above): see the file, which says when to drop them.
+  # CI-only pins of jax, jaxlib, numpy and ml_dtypes (memory, the flag above, and one fixed environment): see the
+  # file, which says when to drop them. Before changing the pins or XLA_FLAGS: .github/JAX_UPGRADE.md (XLA_FLAGS
+  # must change from jax 0.12.1 on).
   PIP_CONSTRAINT: ".github/constraints-ci.txt"
 
 # Cancel any in-flight runs on the same ref when a new commit lands.

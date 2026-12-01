@@ -50,7 +50,7 @@ Design notes
   266 s by default and 236 s with this flag.
 - **Which versions.** The error was observed with 0.8.0 to 0.12.0.1. A release between 0.12.0.1 and 0.12.1, which
   ``setup.py`` allows, is treated the same (an assumption); below 0.8.0 and from 0.12.1 nothing is set. The version
-  read is jaxlib's, which holds the compiler.
+  read is jaxlib's, which holds the compiler. Before moving past the bound: ``.github/JAX_UPGRADE.md``.
 - **Side effects.** The flag applies to the whole process and to child processes, which inherit ``os.environ``, and
   probably to XLA's GPU backends too (not verified). Results can differ from unflagged runs at round-off.
 - This module imports nothing from JAX at import time.

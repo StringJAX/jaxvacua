@@ -45,6 +45,9 @@ setup(
         # Below 0.12.1 for now (2026-11-27): with jax 0.12.1 the documented XLA workaround flag
         # --xla_backend_optimization_level=2 introduces the miscompilation of jax-ml/jax#42589 (see the README), and
         # the peak memory of tests/test_freezer.py triples (measured on a laptop, together with numpy 2.5.5).
+        # 2026-11-30: the memory jump is jax 0.12.1's, not numpy's: in the two heaviest freezer tests, the peak
+        # footprint while XLA compiles their biggest function is about 2.2 and 2.4 times as high (measured on a laptop).
+        # Before raising the bound: .github/JAX_UPGRADE.md.
         'jax<0.12.1',
         'jaxlib<0.12.1',
         'optax',
