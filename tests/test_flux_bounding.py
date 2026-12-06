@@ -431,9 +431,8 @@ class TestFluxBounding(TestCase):
         imaginary perturbation, and the **damped** Newton solver
         (``step_size=0.5``) should recover the exact vacuum to high
         accuracy.  Full-step Newton (``step_size=1.0``) overshoots from
-        this perturbation magnitude and diverges to NaN — production
-        code in ``vacuum_promotion.py`` uses damped Newton for the
-        same reason.
+        this perturbation magnitude and diverges to NaN, hence the damped
+        step here.
         """
         N = 1
 

@@ -518,8 +518,8 @@ class VacuumAnalysis:
             the field stays ``None`` unless a caller attaches a spectrum it
             obtained elsewhere (e.g. ``Freezer.light_mass_spectrum``).  The
             omission is deliberate -- ``mass_matrix`` had defects in its
-            ``mode=None`` / ``"SUSY"`` branches (fixed 2026-11-13, programme
-            action C7; see ``worklog/ERRORS.md``), so
+            ``mode=None`` / ``"SUSY"`` branches (fixed 2026-11-13; see the
+            CHANGELOG), so
             stability is checked through ``classify_solution`` instead and
             reported as ``hessian_eigenvalues``.
         alignment (float, optional): Conifold alignment scalar :math:`\Xi`.
@@ -1275,7 +1275,7 @@ class Vacuum:
 
         # --- D3 tadpole (SIGNED) ---------------------------------------------
         # The signed window ``0 < f.Sigma.h <= Q`` is required: taking |.| first
-        # admits negative D3 charge, which ERRORS.md records as a real bug.
+        # admits negative D3 charge, a bug seen in practice.
         tad = None
         try:
             tad = float(np.real(model.tadpole(self.flux)))
@@ -1305,7 +1305,7 @@ class Vacuum:
 
         # --- Kaehler-metric positive definiteness -----------------------------
         # The check that matters most in practice: omitting it inflated a
-        # campaign's "physical" fraction from 65.9% to 89.2% (see ERRORS.md).
+        # campaign's "physical" fraction from 65.9% to 89.2%.
         km_eigs = None
         try:
             KM = model.kahler_metric(z, np.conj(z), tau, np.conj(tau))
@@ -1329,11 +1329,11 @@ class Vacuum:
                 True, None, "skipped: pass stability=True to check the Hessian")
         else:
             # Routed through ``classify_solution``, which diagonalises the
-            # REAL-basis ``ddV_x``.  Deliberately NOT ``mass_matrix``: its
-            # ``mode=None``/``"SUSY"`` branches return spurious negative/complex
-            # eigenvalues on complex-KM LCS vacua and its ``mode="real"`` branch has
-            # a layout mismatch -- three defects still open in worklog/ERRORS.md.
-            # [2026-11-13: the canonical-normalisation defects are fixed (C7); the routing is kept.]
+            # REAL-basis ``ddV_x``.  Deliberately NOT ``mass_matrix``: when this
+            # was written, its ``mode=None``/``"SUSY"`` branches returned spurious
+            # negative/complex eigenvalues on complex-KM LCS vacua.
+            # [2026-11-13: ``mass_matrix`` is fixed, ``mode="real"`` included (see the
+            # CHANGELOG); the routing is kept.]
             try:
                 from . import flux_utils as _fu   # local: avoids an import cycle
                 info = _fu.classify_solution(model, self.x, self.flux)

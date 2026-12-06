@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased] - 0.1.4 (prepared 2026-10-28; not yet tagged)
 
 ### Fixed
-- **`FluxEFT.mass_matrix` was wrong for a complex Kähler metric** (2026-11-13; programme action C7).
+- **`FluxEFT.mass_matrix` was wrong for a complex Kähler metric** (2026-11-13).
   - **Before:** the complex modes (`None`, `"SUSY"`) computed `S_d^† H S̄_d`: the right factor whitened K̄ instead
     of K. For Im K ≠ 0 the result was not Hermitian and its spectrum depended on the phases of the eigenvectors of K
     (model (h11, h12) = (128, 2), `mode="SUSY"`, legacy CPU emitter: non-Hermitian by 0.092, spectrum off by
@@ -51,11 +51,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `None` when the cap was not computed (was `np.array(None)`).
 
 ### Changed
-- **CI also pins ml_dtypes 0.7.0** (`.github/constraints-ci.txt`; 2026-11-30; programme action I211): the newest
+- **CI also pins ml_dtypes 0.7.0** (`.github/constraints-ci.txt`; 2026-11-30): the newest
   release, which pip would have installed in the green run of e008a04a (the job logs were not read); jax 0.12.0.1 asks
   only for `ml_dtypes>=0.5.0`.
-- **`import jaxvacua` sets the XLA workaround where the installed jaxlib needs it** (2026-11-27; programme actions
-  I204, I210; new module `jaxvacua/_xla_workaround.py`). With jaxlib 0.8.0 up to (not including) 0.12.1, the import
+- **`import jaxvacua` sets the XLA workaround where the installed jaxlib needs it** (2026-11-27; new module
+  `jaxvacua/_xla_workaround.py`). With jaxlib 0.8.0 up to (not including) 0.12.1, the import
   puts `--xla_backend_optimization_level=2` first in `XLA_FLAGS` (the process environment, so child processes inherit
   it), unless `XLA_FLAGS` already sets a workaround or another optimisation level (the last one given counts, as in
   XLA). It warns (`RuntimeWarning`, at the importing line) where it cannot help: when JAX's backend has already
@@ -64,12 +64,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Tests in `tests/test_xla_cpu_miscompile.py`: in a fresh interpreter without `XLA_FLAGS`, `import jaxvacua` gives the
   correct compiled metric, also when JAX was imported first; after `jax.devices()` it warns; and each branch of the
   new module.
-- **jax and jaxlib must be below 0.12.1** (`setup.py`; 2026-11-27; programme action I210). With jax 0.12.1,
+- **jax and jaxlib must be below 0.12.1** (`setup.py`; 2026-11-27). With jax 0.12.1,
   `XLA_FLAGS=--xla_backend_optimization_level=2`, the workaround the README recommended, introduces the miscompilation
   of jax-ml/jax#42589 (relative error 0.34 in the canary's case, on macOS arm64 and Linux), while the case is correct
   without a flag. The README now recommends `XLA_FLAGS=--xla_disable_hlo_passes=algsimp`, which was correct with every
   version tested.
-- **CI pins jax/jaxlib 0.12.0.1 and numpy 2.5.4** (2026-11-27; programme actions I204, I210). Since jax 0.12.1 and
+- **CI pins jax/jaxlib 0.12.0.1 and numpy 2.5.4** (2026-11-27). Since jax 0.12.1 and
   numpy 2.5.5 came out, four Full suites were killed on the 16 GB runners (exit 137 or 143, or the runner lost
   communication); measured on a laptop, `tests/test_freezer.py` peaks at about 18 GB with them and at about 6 GB with the
   pins. With jax 0.12.1 the workflow's `XLA_FLAGS` would also introduce the miscompilation. The pins are in
@@ -90,14 +90,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - **A weekly canary on the newest jax** (`.github/workflows/jax-canary.yml`, `.github/jax_canary_report.py`;
-  2026-11-30; programme actions I210, I211). CI pins jax, so it does not see new releases. Every Monday, and on
+  2026-11-30). CI pins jax, so it does not see new releases. Every Monday, and on
   demand, the workflow installs the newest jax and jaxlib past `setup.py`'s bound and runs
   `tests/test_xla_cpu_miscompile.py` without `XLA_FLAGS` and with CI's. It reports a verdict per setting and a notice
   or a warning, and a second warning when jax is newer than the last release reviewed (`REVIEWED_JAX`). The run never
   fails, so the commit is never marked red. It checks the miscompilation only, not memory.
 - **`.github/JAX_UPGRADE.md`** (2026-11-30): why jax is held below 0.12.1 (the miscompilation and CI's memory),
   every version-dependent setting, and the steps for moving to a newer jax.
-- **Canary for an XLA CPU miscompilation** (2026-11-13; programme action V18): `tests/test_xla_cpu_miscompile.py`
+- **Canary for an XLA CPU miscompilation** (2026-11-13): `tests/test_xla_cpu_miscompile.py`
   and a README warning ("Requirements"). On CPU, a Kähler metric computed together with its inverse in one `jit` is
   wrong by about 34 % in the test case (macOS arm64 with jax/jaxlib 0.8.0, 0.8.1, 0.10.0, 0.10.1, 0.11.2, 0.12.0.1;
   Linux with 0.11.0), so `inverse_kahler_metric`,
@@ -112,8 +112,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   *[2026-11-27, later: `import jaxvacua` now sets the flag itself where the installed jaxlib needs it (see "Changed"),
   so the in-process test passes without `XLA_FLAGS` wherever that setting works, and JAXVacua's code now changes for
   this.]*
-- `test_workaround_flag_introduces_no_miscompile` in `tests/test_xla_cpu_miscompile.py` (2026-11-27; programme action
-  I210): each documented flag must give the correct result in a fresh interpreter, also where JAX is correct without a
+- `test_workaround_flag_introduces_no_miscompile` in `tests/test_xla_cpu_miscompile.py` (2026-11-27):
+  each documented flag must give the correct result in a fresh interpreter, also where JAX is correct without a
   flag, where the subprocess test above is skipped. It fails with jax 0.12.1 and `--xla_backend_optimization_level=2`.
   The flags are now listed with `--xla_disable_hlo_passes=algsimp` first, the README's recommendation.
 - `tests/test_cytools_interface.py`: the default starts no child; in-process and child results agree (an h11 = 3

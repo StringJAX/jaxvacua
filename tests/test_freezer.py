@@ -344,14 +344,14 @@ _INT_LOADED = False
 
 def _try_load_int_models():
     """Build a coniLCS bulk model + a PFV seed natively from the built-in 'aule'
-    geometry (no ``private/promotion`` dependency).  Returns ``(models, pfv)``
+    geometry (no external dependency).  Returns ``(models, pfv)``
     where ``models.bulk`` is a :class:`FluxVacuaFinder` and ``pfv.flux`` /
     ``pfv.x`` are the seed flux and full real coordinate vector."""
     import jaxvacua as jvc  # noqa: E402
 
     # Build the lcs_tree without ``maximum_degree``, then the FluxVacuaFinder
     # WITH it, so the conifold setup runs at FVF-construction time (this order
-    # reproduces the PD reduced metric of the former PromotionModels fixture).
+    # reproduces the PD reduced metric of the fixture this one replaced).
     tree = jvc.periods(h12=len(_INT_MVEC0), model_ID=_INT_NAME, limit="coniLCS").lcs_tree
     tree.update(limit="coniLCS")
     model = jvc.FluxVacuaFinder(
@@ -391,9 +391,10 @@ class TestConifoldFreezerIntegration(TestCase):
     :func:`jaxvacua.conifold.zcf_solver.compute_zcf` and
     :func:`jaxvacua.conifold.zcf_solver.zcf_handling` dispatchers exactly.
 
-    Each test runs against the ``models.bulk`` model from the "aule"
-    ``PromotionModels`` fixture; this model has ``conifold_basis=True`` and
-    ``maximum_degree=2`` (instanton corrections enabled).
+    Each test runs against ``models.bulk``, the coniLCS model that
+    ``_try_load_int_models`` builds from the built-in "aule" geometry; it
+    has ``conifold_basis=True`` and ``maximum_degree=2`` (instanton
+    corrections enabled).
     """
 
     @classmethod
@@ -465,7 +466,7 @@ class TestConifoldFreezerIntegration(TestCase):
     # NOTE: previously this section had ``test_DW_x_light_matches_DWbulk_x``,
     # a deprecation-era bridge test pinning ``freezer.DW_x_light`` to
     # ``model.DWbulk_x``.  After 2026-05-01 ``DWbulk_x`` / ``dDWbulk_x`` were
-    # hard-removed (vacuum_promotion.py migrated to the freezer interface).
+    # hard-removed (the vacuum-promotion code migrated to the freezer interface).
     # The slice-equivalence semantics are now covered by
     # ``test_conifold_bulk_eft.py::TestDWxLight::test_slice_equivalence``,
     # which compares ``freezer.DW_x_light`` against

@@ -3923,7 +3923,7 @@ class FluxEFT(css):
 
             # Real kinetic metric of x = (Re phi | Im phi), phi = C x with C = (1, i):
             # K_{A\bar{B}} dphi^A dphi^Bbar = 1/2 dx^T G_r dx, G_r = 2 Re(C^T K conj(C)). It has the blocks
-            # Re K and +-Im K, so a complex K mixes real and imaginary parts (2026-11-13, C7).
+            # Re K and +-Im K, so a complex K mixes real and imaginary parts (2026-11-13).
             C = jnp.hstack((jnp.identity(N), 1j*jnp.identity(N)))
             G_r = 2*jnp.real(C.T @ KM @ jnp.conj(C))
 
@@ -3932,7 +3932,7 @@ class FluxEFT(css):
             return diagonalizer.T @ SP_hessian @ diagonalizer
 
         # Canonical fields phi = conj(S) psi with S^dagger K S = 1; in the doubled basis (phi, conj(phi)):
-        # M = Sd^dagger H Sd with Sd = diag(S, conj(S)) (2026-11-13, C7: the right factor was conj(Sd), the whitener
+        # M = Sd^dagger H Sd with Sd = diag(S, conj(S)) (fixed 2026-11-13: the right factor was conj(Sd), the whitener
         # of conj(K); for a complex K the result was not Hermitian and depended on the phases of the eigenvectors of K)
         SP_hessian = self.hessian(moduli, moduli_c, tau, tau_c, fluxes,mode=mode,noscale=noscale)
         return _canonical_congruence(SP_hessian, _kahler_whitener(KM))

@@ -1482,7 +1482,7 @@ class TestBoundsParsing(TestCase):
 # matrices, with no period data: integer rounding, in-bound fraction, seeded
 # determinism, the ill-conditioned-``M`` eigenvalue floor, and jit equivalence.
 # The closed-form ``M`` vs Hessian agreement and the ``1/2 u^T M u == tadpole``
-# identity need a real ``FluxEFT`` and are exercised by mlfv's slow tests.
+# identity need a real ``FluxEFT``; no test in this repository checks them.
 # ==============================================================================
 
 
