@@ -115,8 +115,7 @@ def dK_cf_bulk(self, z, cz):
     return dK
 
 
-# Mathematical structure of the F-term equation
-# (notes/main.tex eq:Wtilde1Explicit, eq:zcf_corrected):
+# Mathematical structure of the F-term equation:
 #
 #     ∂_zcf W_coni = log_prefactor · ln(-2πi·z_cf) + W_log_coeff + O(z_cf)
 #     log_prefactor = (M¹ - τH¹) · n_cf / (2πi)
@@ -565,6 +564,6 @@ def zcf_handling(self, x_bulk, flux, mode=None, apply_correction=False, conj=Fal
 
 
 # NOTE: ``DWbulk_x`` and ``dDWbulk_x`` were hard-removed on 2026-05-01 after
-# ``private/promotion/vacuum_promotion.py`` migrated to the
+# the vacuum-promotion code migrated to the
 # :class:`jaxvacua.freezer.ConifoldFreezer` interface (``DW_x_light`` /
 # ``dDW_x_light``).

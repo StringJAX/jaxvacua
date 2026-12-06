@@ -9,8 +9,7 @@ The bulk effective theory after integrating out the conifold modulus
 :math:`z_{\rm cf}`.  All public functions take ``flux``; private helpers
 are tightly coupled to the flux pathway.
 
-Mathematical structure (notes/main.tex eq:Wtilde1Explicit,
-eq:zcf_corrected):
+Mathematical structure:
 
 .. math::
    :label: eq:jaxvacua-conifold-zcf-solver-01

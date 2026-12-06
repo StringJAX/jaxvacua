@@ -903,7 +903,7 @@ _PYTREE_POLICY = _PytreePolicy(
 #
 # General-purpose helpers used both inside the conifold subsystem
 # (``jaxvacua/conifold/conifold_utils.py`` re-exports them) and by external
-# callers like ``private/promotion/promotion.py``.
+# callers.
 # ==============================================================================
 
 def extended_euclidean(

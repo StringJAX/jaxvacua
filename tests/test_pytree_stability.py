@@ -29,8 +29,7 @@ other classes registered through JAXVacua's shared pytree policy):
 - jit'd kernels must give identical results before and after those mutations;
 - the cache/scratch attributes are excluded from the flattened pytree.
 
-These guard the fragility described in review item #9 (see
-``private/jaxvacua_public_review_risks_2026-05-17.md`` §9b): the generic
+These guard a fragility found in a review of 2026-05-17: the generic
 ``__dict__`` flattener would otherwise let a lazily-set attribute perturb the
 treedef.
 
