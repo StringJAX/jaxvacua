@@ -168,6 +168,9 @@ dmypy.json
 src/
 *.DS_Store
 
+src/
+*.DS_Store
+
 # Pyre type checker
 .pyre/
 
@@ -191,11 +194,15 @@ cython_debug/
 .pypirc
 
 
+
 # Cursor  
 #  Cursor is an AI-powered code editor.`.cursorignore` specifies files/directories to 
 #  exclude from AI features like autocomplete and code analysis. Recommended for sensitive data
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+.DS_Store
+/.vscode
+
 .DS_Store
 /.vscode
