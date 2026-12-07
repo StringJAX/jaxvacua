@@ -1232,7 +1232,7 @@ class TestClusterRoundTrip(TestCase):
             "stringforge.lcs_database",
             reason="stringforge is not installed; skipping vault round-trip "
                    "test. Install stringforge via "
-                   "`pip install git+https://github.com/AndreasSchachner/stringforge`.",
+                   "`pip install git+https://github.com/StringJAX/stringforge`.",
             exc_type=ImportError,
         ).LCSDatabase
         with tempfile.TemporaryDirectory() as tmp:
