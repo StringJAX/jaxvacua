@@ -115,8 +115,8 @@ html_theme_options = {
     "use_edit_page_button": True,
 }
 
-html_logo = "_static/jaxvacua_release_v2.png"
-html_favicon = "_static/jaxvacua_release_v2.png"
+html_logo = "_static/jaxvacua_logo.png"  # drawn by documentation/logo/make_logo.py; the earlier logo is jaxvacua_release_v2.png
+html_favicon = "_static/jaxvacua_icon.png"
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
